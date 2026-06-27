@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>JOGJA'S READ ROOMS</title>
+
+<!-- Leaflet -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<!-- Supabase JS client -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+
+<!-- Font -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --hijau-tua:   #1f4d3a;
+    --hijau:       #2f6b4f;
+    --krem:        #f7f3ea;
+    --kertas:      #fffdf8;
+    --tinta:       #20261f;
+    --tinta-pudar: #5c6358;
+    --oranye:      #d9772e;
+    --biru-maps:   #4285f4;
+    --garis:       #e2dac7;
+    --bahaya:      #b3432f;
+    --radius:      14px;
+    --shadow:      0 10px 30px -12px rgba(31,77,58,.25);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Inter',sans-serif;
+    background:var(--krem);
+    color:var(--tinta);
+    line-height:1.5;
+  }
+  h1,h2,h3,.brand-title{font-family:'Fraunces',serif;}
+
+  a{color:inherit;}
+
+  /* ---------- HEADER ---------- */
+  header.hero{
+    background:linear-gradient(135deg,var(--hijau-tua),var(--hijau));
+    color:#fff;
+    padding:38px 32px 46px;
+    position:relative;
+    overflow:hidden;
+  }
+  header.hero::after{
+    content:"";
+    position:absolute; inset:0;
+    background-image:
+      radial-gradient(circle at 85% 20%, rgba(255,255,255,.08) 0, transparent 45%),
+      repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 1px, transparent 1px 26px);
+    pointer-events:none;
+  }
+  .hero-inner{max-width:1280px;margin:0 auto;position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;}
+  .brand{display:flex;align-items:center;gap:16px;}
+  .brand-mark{
+    width:54px;height:54px;border-radius:12px;
+    background:rgba(255,255,255,.14);
+    display:flex;align-items:center;justify-content:center;
+    font-size:26px; flex-shrink:0;
+    border:1px solid rgba(255,255,255,.25);
+  }
+  .brand-title{font-size:30px;font-weight:700;letter-spacing:.3px;margin:0;}
+  .brand-tag{margin:4px 0 0;font-size:14.5px;color:rgba(255,255,255,.78);font-style:italic;}
+
+  .hero-actions{display:flex;gap:10px;align-items:center;}
+  .pill-btn{
+    border:1px solid rgba(255,255,255,.35);
+    background:rgba(255,255,255,.08);
+    color:#fff; padding:10px 18px; border-radius:999px;
+    font-size:14px; font-weight:600; cursor:pointer;
+    display:flex; align-items:center; gap:8px;
+    transition:.15s ease;
+  }
+  .pill-btn:hover{background:rgba(255,255,255,.18);}
+  .pill-btn.active{background:#fff;color:var(--hijau-tua);}
+
+  /* ---------- LAYOUT ---------- */
+  .layout{
+    max-width:1280px;margin:0 auto;
+    display:grid; grid-template-columns:360px 1fr;
+    gap:24px; padding:24px 32px 60px;
+  }
+  @media (max-width:980px){
+    .layout{grid-template-columns:1fr;}
+  }
+
+  .panel{
+    background:var(--kertas);
+    border:1px solid var(--garis);
+    border-radius:var(--radius);
+    padding:22px;
+    box-shadow:var(--shadow);
+  }
+  .panel + .panel{margin-top:20px;}
+  .panel h2{
+    font-size:19px; margin:0 0 4px; font-weight:600;
+    display:flex; align-items:center; gap:8px;
+  }
+  .panel .sub{font-size:13px;color:var(--tinta-pudar);margin:0 0 16px;}
+  .divider{height:2px;background:linear-gradient(90deg,var(--oranye),transparent);margin:10px 0 18px;border-radius:2px;}
+
+  label.field-label{font-size:12.5px;font-weight:600;color:var(--tinta-pudar);text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:6px;}
+  input,select,textarea{
+    width:100%; padding:11px 13px; border-radius:10px;
+    border:1.5px solid var(--garis); background:#fff;
+    font-family:'Inter',sans-serif; font-size:14px; color:var(--tinta);
+    transition:.12s;
+  }
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--hijau);box-shadow:0 0 0 3px rgba(47,107,79,.12);}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .field{margin-bottom:14px;}
+
+  button{
+    font-family:'Inter',sans-serif; font-weight:600; font-size:14.5px;
+    border:none; border-radius:10px; padding:13px 16px;
+    cursor:pointer; width:100%;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    transition:.15s ease; color:#fff;
+  }
+  button:active{transform:scale(.98);}
+  .btn-primary{background:var(--hijau-tua);}
+  .btn-primary:hover{background:#163829;}
+  .btn-accent{background:var(--oranye);}
+  .btn-accent:hover{background:#bf631f;}
+  .btn-maps{background:var(--biru-maps);}
+  .btn-maps:hover{background:#3367d6;}
+  .btn-outline{background:#fff;color:var(--hijau-tua);border:1.5px solid var(--hijau-tua);}
+  .btn-outline:hover{background:#f1f7f3;}
+  .btn-danger{background:var(--bahaya);}
+  .btn-danger:hover{background:#94301f;}
+  .btn-row{display:flex; gap:10px;}
+  .btn-sm{padding:8px 12px;font-size:13px;width:auto;}
+
+  /* radio mode transport */
+  .seg{display:flex;border:1.5px solid var(--garis);border-radius:10px;overflow:hidden;}
+  .seg button{flex:1;background:#fff;color:var(--tinta-pudar);border-radius:0;font-size:13.5px;padding:10px;}
+  .seg button.on{background:var(--hijau-tua);color:#fff;}
+
+  /* ---------- MAP ---------- */
+  .map-wrap{position:relative;border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);border:1px solid var(--garis);}
+  #map{height:640px;width:100%;background:#dde6df;}
+  @media (max-width:980px){#map{height:440px;}}
+
+  .layer-box{
+    position:absolute; top:14px; right:14px; z-index:500;
+    background:#fff; border-radius:12px; padding:14px 16px;
+    box-shadow:0 8px 22px rgba(0,0,0,.15); font-size:13.5px;
+    border:1px solid var(--garis);
+    min-width:160px;
+  }
+  .layer-box div.opt{display:flex;align-items:center;gap:10px;margin:9px 0;cursor:pointer;white-space:nowrap;}
+  .layer-box div.opt:first-child{margin-top:0;}
+  .layer-box div.opt input[type="radio"]{flex-shrink:0;margin:0;width:auto;}
+
+  /* ---------- CARDS LIST ---------- */
+  .section-title{display:flex;align-items:center;justify-content:space-between;margin:34px 0 16px;flex-wrap:wrap;gap:12px;}
+  .section-title h2{font-size:24px;margin:0;}
+  .section-title p{margin:2px 0 0;color:var(--tinta-pudar);font-size:14px;}
+
+  .filter-row{display:flex;gap:10px;flex-wrap:wrap;}
+  .chip{
+    padding:8px 14px;border-radius:999px;border:1.5px solid var(--garis);
+    background:#fff;font-size:13px;font-weight:600;color:var(--tinta-pudar);
+    cursor:pointer;
+  }
+  .chip.on{background:var(--hijau-tua);color:#fff;border-color:var(--hijau-tua);}
+
+  .card-grid{
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+    gap:18px; margin-top:18px;
+  }
+  .lib-card{
+    background:var(--kertas); border:1px solid var(--garis); border-radius:var(--radius);
+    padding:18px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:8px;
+    position:relative;
+  }
+  .lib-cat{
+    align-self:flex-start; font-size:11px; font-weight:700; letter-spacing:.04em;
+    text-transform:uppercase; padding:4px 10px; border-radius:999px;
+    background:#eaf2ec; color:var(--hijau-tua);
+  }
+  .lib-card h3{margin:2px 0 0;font-size:17px;}
+  .lib-card .alamat{font-size:13px;color:var(--tinta-pudar);display:flex;gap:6px;}
+  .lib-card .jam{font-size:13px;color:var(--oranye);font-weight:600;}
+  .lib-card .deskripsi{font-size:13.5px;color:var(--tinta-pudar);}
+  .lib-card .card-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;}
+  .lib-card .card-actions button{font-size:12.5px;padding:9px 10px;flex:1;min-width:90px;}
+
+  .empty-state{
+    text-align:center; padding:50px 20px; color:var(--tinta-pudar);
+    border:2px dashed var(--garis); border-radius:var(--radius); font-size:14px;
+  }
+
+  /* ---------- ADMIN BAR ---------- */
+  .admin-bar{
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--hijau-tua); color:#fff; padding:12px 32px;
+    font-size:14px; font-weight:600;
+  }
+  .admin-bar .who{display:flex; align-items:center; gap:10px;}
+  .badge-role{background:var(--oranye); padding:3px 10px; border-radius:999px; font-size:11.5px; text-transform:uppercase;}
+
+  /* ---------- MODAL ---------- */
+  .modal-bg{
+    position:fixed; inset:0; background:rgba(20,30,22,.55);
+    display:none; align-items:center; justify-content:center; z-index:2000; padding:20px;
+  }
+  .modal-bg.show{display:flex;}
+  .modal{
+    background:var(--kertas); border-radius:16px; padding:28px;
+    width:100%; max-width:460px; max-height:90vh; overflow-y:auto;
+    box-shadow:0 30px 60px -10px rgba(0,0,0,.3);
+  }
+  .modal h3{margin:0 0 4px;font-size:21px;}
+  .modal p.sub{margin:0 0 18px;color:var(--tinta-pudar);font-size:13.5px;}
+  .modal .close-x{position:absolute; top:18px; right:18px; cursor:pointer; font-size:20px; color:var(--tinta-pudar); background:none; width:auto; padding:0;}
+  .modal-wrap{position:relative;}
+
+  .msg{font-size:13px; padding:10px 12px; border-radius:8px; margin-bottom:12px; display:none;}
+  .msg.show{display:block;}
+  .msg.err{background:#fdeceA;color:var(--bahaya);}
+  .msg.ok{background:#e9f5ee;color:var(--hijau-tua);}
+
+  .route-info{
+    margin-top:14px; padding:14px; border-radius:10px;
+    background:#eef6f0; border:1px solid #d4e8da; font-size:13.5px; display:none;
+  }
+  .route-info.show{display:block;}
+  .route-info b{color:var(--hijau-tua);}
+
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+    background:var(--tinta); color:#fff; padding:12px 22px; border-radius:999px;
+    font-size:13.5px; z-index:3000; opacity:0; transition:.25s; pointer-events:none;
+  }
+  .toast.show{opacity:1;}
+
+  footer{
+    text-align:center; padding:30px; color:var(--tinta-pudar); font-size:13px;
+    border-top:1px solid var(--garis);
+  }
+
+  /* leaflet popup tweak */
+  .leaflet-popup-content{font-family:'Inter',sans-serif;}
+  .popup-cat{font-size:10px;font-weight:700;color:var(--hijau-tua);text-transform:uppercase;}
+  .popup-title{font-weight:700;font-size:14px;margin:2px 0 4px;}
+  .popup-alamat{font-size:12px;color:var(--tinta-pudar);margin-bottom:6px;}
+  .popup-actions{display:flex;gap:6px;flex-wrap:wrap;}
+  .popup-actions button{font-size:11px;padding:6px 8px;width:auto;flex:1;min-width:70px;}
+</style>
+</head>
+<body>
+
+<!-- ================= ADMIN BAR (muncul setelah login) ================= -->
+<div class="admin-bar" id="adminBar" style="display:none;">
+  <div class="who">
+    <span>🔑 Masuk sebagai <span id="adminName">Admin</span></span>
+    <span class="badge-role" id="adminRole">admin</span>
+  </div>
+  <button class="btn-outline btn-sm" style="color:#fff;border-color:#fff;width:auto;" onclick="logoutAdmin()">Keluar</button>
+</div>
+
+<!-- ================= HEADER ================= -->
+<header class="hero">
+  <div class="hero-inner">
+    <div class="brand">
+      <div class="brand-mark">🗺️</div>
+      <div>
+        <p class="brand-title" style="margin:0;">JOGJA'S READ ROOMS</p>
+        <p class="brand-tag">Jelajahi Perpustakaan di Yogyakarta</p>
+      </div>
+    </div>
+    <div class="hero-actions">
+      <button class="pill-btn" id="btnAdminLogin" onclick="openLoginModal()">🔑 Login Admin</button>
+    </div>
+  </div>
+</header>
+
+<!-- ================= MAIN LAYOUT ================= -->
+<div class="layout">
+
+  <!-- ===== SIDEBAR ===== -->
+  <div>
+    <!-- Lokasi Pengguna -->
+    <div class="panel">
+      <h2>📍 Lokasi Pengguna</h2>
+      <p class="sub">Tentukan posisimu untuk mencari perpustakaan terdekat</p>
+      <div class="divider"></div>
+
+      <button class="btn-primary" onclick="detectLocation()">🧭 Deteksi Lokasi Saya</button>
+
+      <div class="grid-2" style="margin-top:14px;">
+        <div class="field">
+          <label class="field-label">Latitude</label>
+          <input id="inpLat" type="text" placeholder="contoh: -7.7956" />
+        </div>
+        <div class="field">
+          <label class="field-label">Longitude</label>
+          <input id="inpLng" type="text" placeholder="contoh: 110.3695" />
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn-primary" style="background:var(--hijau);" onclick="setUserCoordinate()">📌 Set Koordinat</button>
+      </div>
+    </div>
+
+    <!-- Navigasi -->
+    <div class="panel">
+      <h2>🧭 Navigasi Perjalanan</h2>
+      <p class="sub">Pilih perpustakaan tujuan dari peta atau daftar di bawah</p>
+      <div class="divider"></div>
+
+      <label class="field-label">Mode Transportasi</label>
+      <div class="seg" id="modeSeg">
+        <button class="on" data-mode="driving">🚗 Mobil</button>
+        <button data-mode="cycling">🚲 Sepeda</button>
+        <button data-mode="walking">🚶 Jalan</button>
+      </div>
+
+      <div style="margin-top:14px;">
+        <label class="field-label">Tujuan</label>
+        <select id="selDestination"><option value="">— pilih perpustakaan —</option></select>
+      </div>
+
+      <div class="btn-row" style="margin-top:14px;">
+        <button class="btn-accent" onclick="hitungRute()">🧮 Hitung Rute</button>
+      </div>
+      <div class="btn-row" style="margin-top:10px;">
+        <button class="btn-maps" onclick="bukaGoogleMaps()">🗺️ Buka di Google Maps</button>
+      </div>
+
+      <div class="route-info" id="routeInfo"></div>
+    </div>
+  </div>
+
+  <!-- ===== MAP ===== -->
+  <div>
+    <div class="map-wrap">
+      <div id="map"></div>
+      <div class="layer-box">
+        <div class="opt"><input type="radio" name="baselayer" value="osm" checked onchange="switchBaseLayer(this.value)"> OpenStreetMap</div>
+        <div class="opt"><input type="radio" name="baselayer" value="terang" onchange="switchBaseLayer(this.value)"> Peta Terang</div>
+        <div class="opt"><input type="radio" name="baselayer" value="satelit" onchange="switchBaseLayer(this.value)"> Satelit (Esri)</div>
+        <div class="opt"><input type="radio" name="baselayer" value="terrain" onchange="switchBaseLayer(this.value)"> Terrain (OpenTopo)</div>
+      </div>
+    </div>
+
+    <!-- ===== ADMIN: tombol tambah data ===== -->
+    <div id="adminTools" style="display:none;margin-top:16px;">
+      <button class="btn-accent" onclick="openLibraryModal()">➕ Tambah Perpustakaan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= DAFTAR PERPUSTAKAAN ================= -->
+<div class="layout" style="grid-template-columns:1fr;padding-top:0;">
+  <div>
+    <div class="section-title">
+      <div>
+        <h2>📚 Daftar Perpustakaan</h2>
+        <p>Telusuri seluruh perpustakaan yang tersimpan di basis data</p>
+      </div>
+      <div class="filter-row" id="filterChips">
+        <button class="chip on" data-kat="semua">Semua</button>
+        <button class="chip" data-kat="library">Perpustakaan Umum</button>
+        <button class="chip" data-kat="university">Universitas</button>
+      </div>
+    </div>
+
+    <div class="card-grid" id="cardGrid">
+      <div class="empty-state">Memuat data perpustakaan…</div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Study With Jogja Library — Proyek Tugas Sistem Basis Data &amp; Geospasial · Dibangun dengan Supabase + Leaflet
+</footer>
+
+<!-- ================= MODAL: LOGIN ADMIN ================= -->
+<div class="modal-bg" id="loginModalBg">
+  <div class="modal modal-wrap">
+    <button class="close-x" onclick="closeModal('loginModalBg')">✕</button>
+    <h3>Login Admin</h3>
+    <p class="sub">Khusus pengelola data perpustakaan</p>
+    <div class="msg err" id="loginMsg"></div>
+    <div class="field">
+      <label class="field-label">Username</label>
+      <input id="loginUsername" type="text" placeholder="admin" />
+    </div>
+    <div class="field">
+      <label class="field-label">Password</label>
+      <input id="loginPassword" type="password" placeholder="••••••••" />
+    </div>
+    <button class="btn-primary" onclick="loginAdmin()">Masuk</button>
+  </div>
+</div>
+
+<!-- ================= MODAL: TAMBAH/EDIT PERPUSTAKAAN ================= -->
+<div class="modal-bg" id="libModalBg">
+  <div class="modal modal-wrap">
+    <button class="close-x" onclick="closeModal('libModalBg')">✕</button>
+    <h3 id="libModalTitle">Tambah Perpustakaan</h3>
+    <p class="sub">Lengkapi data berikut, lalu simpan ke basis data</p>
+    <div class="msg err" id="libMsg"></div>
+
+    <input type="hidden" id="libId" />
+
+    <div class="field">
+      <label class="field-label">Nama Perpustakaan</label>
+      <input id="libNama" type="text" placeholder="Perpustakaan Kota Yogyakarta" />
+    </div>
+    <div class="field">
+      <label class="field-label">Alamat</label>
+      <input id="libAlamat" type="text" placeholder="Jl. Suroto No.9, Kotabaru" />
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label class="field-label">Latitude</label>
+        <input id="libLat" type="text" placeholder="-7.7813" />
+      </div>
+      <div class="field">
+        <label class="field-label">Longitude</label>
+        <input id="libLng" type="text" placeholder="110.3733" />
+      </div>
+    </div>
+    <button class="btn-outline" style="margin-bottom:14px;" onclick="pickFromMap()">🗺️ Ambil dari klik di peta</button>
+
+    <div class="field">
+      <label class="field-label">Jam Buka</label>
+      <input id="libJam" type="text" placeholder="08:00 - 16:00" />
+    </div>
+    <div class="field">
+      <label class="field-label">Kategori</label>
+      <select id="libKategori">
+        <option value="library">Perpustakaan Umum</option>
+        <option value="university">Universitas</option>
+      </select>
+    </div>
+    <div class="field">
+      <label class="field-label">Deskripsi</label>
+      <textarea id="libDeskripsi" rows="3" placeholder="Ceritakan singkat tentang perpustakaan ini"></textarea>
+    </div>
+
+    <button class="btn-primary" onclick="saveLibrary()">💾 Simpan Data</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================================================================
+   KONFIGURASI SUPABASE — GANTI DENGAN MILIKMU
+================================================================ */
+const SUPABASE_URL = "https://lfuacaosswjhfsismsfr.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_JrNSPlZN4tD-K5URh178CQ_ZQvY2JMx";
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+/* ================================================================
+   STATE GLOBAL
+================================================================ */
+let map, baseLayers = {}, currentBaseLayer;
+let libraries = [];
+let libraryMarkers = [];
+let userMarker = null, userCoord = null;
+let destMarker = null, routeLine = null;
+let currentAdmin = null;          // { id, username, role }
+let pickModeActive = false;
+let activeFilter = "semua";
+
+/* ================================================================
+   INIT MAP
+================================================================ */
+function initMap(){
+  map = L.map('map', { zoomControl:true }).setView([-7.7972, 110.3688], 12);
+
+  baseLayers.osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution:'&copy; OpenStreetMap contributors'
+  });
+  baseLayers.terang = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    attribution:'&copy; CARTO &copy; OpenStreetMap contributors'
+  });
+  baseLayers.satelit = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    attribution:'Tiles &copy; Esri'
+  });
+  baseLayers.terrain = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+    attribution:'&copy; OpenTopoMap (CC-BY-SA)'
+  });
+
+  currentBaseLayer = baseLayers.osm.addTo(map);
+
+  map.on('click', (e)=>{
+    if(pickModeActive){
+      document.getElementById('libLat').value = e.latlng.lat.toFixed(6);
+      document.getElementById('libLng').value = e.latlng.lng.toFixed(6);
+      pickModeActive = false;
+      showToast("Koordinat diambil dari peta ✓");
+    }
+  });
+}
+
+function switchBaseLayer(key){
+  map.removeLayer(currentBaseLayer);
+  currentBaseLayer = baseLayers[key].addTo(map);
+}
+
+/* ================================================================
+   LOAD DATA DARI SUPABASE
+================================================================ */
+async function loadLibraries(){
+  const { data, error } = await sb.from('libraries').select('*').order('id', { ascending:true });
+  if(error){
+    console.error(error);
+    showToast("Gagal memuat data: " + error.message);
+    return;
+  }
+  libraries = data || [];
+  renderMarkers();
+  renderCards();
+  renderDestinationSelect();
+}
+
+/* ================================================================
+   MARKERS DI PETA
+================================================================ */
+const ICON_BY_CATEGORY = {
+  library: '📘', university: '🎓'
+};
+
+function buildIcon(category){
+  const emoji = ICON_BY_CATEGORY[category] || '📍';
+  return L.divIcon({
+    html:`<div style="background:#1f4d3a;color:#fff;width:34px;height:34px;border-radius:50%;
+            display:flex;align-items:center;justify-content:center;font-size:16px;
+            border:2px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.3);">${emoji}</div>`,
+    className:'', iconSize:[34,34], iconAnchor:[17,17]
+  });
+}
+
+function renderMarkers(){
+  libraryMarkers.forEach(m=>map.removeLayer(m));
+  libraryMarkers = [];
+
+  libraries.forEach(lib=>{
+    const marker = L.marker([lib.latitude, lib.longitude], { icon: buildIcon(lib.category) }).addTo(map);
+    marker.bindPopup(buildPopupHtml(lib));
+    marker._libId = lib.id;
+    libraryMarkers.push(marker);
+  });
+}
+
+function buildPopupHtml(lib){
+  const canEdit = !!currentAdmin;
+  return `
+    <div style="min-width:210px;">
+      <div class="popup-cat">${labelCategory(lib.category)}</div>
+      <div class="popup-title">${escapeHtml(lib.nama)}</div>
+      <div class="popup-alamat">📍 ${escapeHtml(lib.alamat)}<br/>🕒 ${escapeHtml(lib.jam_buka||'-')}</div>
+      <div class="popup-actions">
+        <button class="btn-accent btn-sm" onclick="selectDestinationById(${lib.id})">🧭 Rute</button>
+        <button class="btn-maps btn-sm" onclick="bukaGoogleMapsById(${lib.id})">🗺️ Maps</button>
+        ${canEdit ? `<button class="btn-outline btn-sm" onclick="editLibrary(${lib.id})">✏️</button>
+        <button class="btn-danger btn-sm" onclick="deleteLibrary(${lib.id})">🗑️</button>` : ''}
+      </div>
+    </div>`;
+}
+
+function labelCategory(k){
+  return { library:'Perpustakaan Umum', university:'Universitas' }[k] || (k || 'Perpustakaan Umum');
+}
+
+/* ================================================================
+   CARDS LIST
+================================================================ */
+function renderCards(){
+  const grid = document.getElementById('cardGrid');
+  const filtered = activeFilter === 'semua' ? libraries : libraries.filter(l=>l.category===activeFilter);
+
+  if(filtered.length === 0){
+    grid.innerHTML = `<div class="empty-state">Belum ada data perpustakaan untuk kategori ini.</div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map(lib=>`
+    <div class="lib-card">
+      <span class="lib-cat">${labelCategory(lib.category)}</span>
+      <h3>${escapeHtml(lib.nama)}</h3>
+      <div class="alamat">📍 ${escapeHtml(lib.alamat)}</div>
+      <div class="jam">🕒 ${escapeHtml(lib.jam_buka || '-')}</div>
+      <div class="deskripsi">${escapeHtml(lib.deskripsi || '')}</div>
+      <div class="card-actions">
+        <button class="btn-accent" onclick="flyToLibrary(${lib.id})">🗺️ Lihat di Peta</button>
+        <button class="btn-primary" style="background:var(--hijau);" onclick="selectDestinationById(${lib.id})">🧭 Rute</button>
+        <button class="btn-maps" onclick="bukaGoogleMapsById(${lib.id})">📍 Google Maps</button>
+        ${currentAdmin ? `<button class="btn-outline" onclick="editLibrary(${lib.id})">✏️ Edit</button>
+        <button class="btn-danger" onclick="deleteLibrary(${lib.id})">🗑️ Hapus</button>` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+document.getElementById('filterChips').addEventListener('click', (e)=>{
+  const btn = e.target.closest('.chip');
+  if(!btn) return;
+  document.querySelectorAll('#filterChips .chip').forEach(c=>c.classList.remove('on'));
+  btn.classList.add('on');
+  activeFilter = btn.dataset.kat;
+  renderCards();
+});
+
+function flyToLibrary(id){
+  const lib = libraries.find(l=>l.id===id);
+  if(!lib) return;
+  map.flyTo([lib.latitude, lib.longitude], 16, { duration: .8 });
+  const marker = libraryMarkers.find(m=>m._libId===id);
+  if(marker) marker.openPopup();
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+
+/* ================================================================
+   DESTINASI SELECT
+================================================================ */
+function renderDestinationSelect(){
+  const sel = document.getElementById('selDestination');
+  sel.innerHTML = '<option value="">— pilih perpustakaan —</option>' +
+    libraries.map(l=>`<option value="${l.id}">${escapeHtml(l.nama)}</option>`).join('');
+}
+
+function selectDestinationById(id){
+  document.getElementById('selDestination').value = id;
+  showToast("Tujuan dipilih. Klik 'Hitung Rute' atau 'Buka di Google Maps'.");
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+
+/* ================================================================
+   LOKASI PENGGUNA
+================================================================ */
+function detectLocation(){
+  if(!navigator.geolocation){
+    showToast("Browser tidak mendukung geolocation");
+    return;
+  }
+  showToast("Mendeteksi lokasi…");
+  navigator.geolocation.getCurrentPosition(
+    (pos)=>{
+      const { latitude, longitude } = pos.coords;
+      document.getElementById('inpLat').value = latitude.toFixed(6);
+      document.getElementById('inpLng').value = longitude.toFixed(6);
+      setUserCoordinate();
+    },
+    ()=> showToast("Gagal mendeteksi lokasi. Izinkan akses lokasi pada browser."),
+    { enableHighAccuracy:true, timeout:8000 }
+  );
+}
+
+function setUserCoordinate(){
+  const lat = parseFloat(document.getElementById('inpLat').value);
+  const lng = parseFloat(document.getElementById('inpLng').value);
+  if(isNaN(lat) || isNaN(lng)){
+    showToast("Isi latitude & longitude yang valid");
+    return;
+  }
+  userCoord = { lat, lng };
+  if(userMarker) map.removeLayer(userMarker);
+  userMarker = L.marker([lat,lng], {
+    icon: L.divIcon({
+      html:`<div style="background:#d9772e;width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4);"></div>`,
+      className:'', iconSize:[18,18], iconAnchor:[9,9]
+    })
+  }).addTo(map).bindPopup("📍 Lokasi kamu");
+  map.flyTo([lat,lng], 14, { duration:.6 });
+  showToast("Koordinat lokasi tersimpan ✓");
+}
+
+/* ================================================================
+   MODE TRANSPORTASI
+================================================================ */
+let currentMode = "driving";
+document.getElementById('modeSeg').addEventListener('click', (e)=>{
+  const btn = e.target.closest('button');
+  if(!btn) return;
+  document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  currentMode = btn.dataset.mode;
+});
+
+/* ================================================================
+   ROUTING DI DALAM PETA — OSRM demo server
+================================================================ */
+async function hitungRute(){
+  const destId = document.getElementById('selDestination').value;
+  if(!userCoord){
+    showToast("Tentukan lokasi kamu terlebih dahulu");
+    return;
+  }
+  if(!destId){
+    showToast("Pilih perpustakaan tujuan terlebih dahulu");
+    return;
+  }
+  const lib = libraries.find(l=>String(l.id)===String(destId));
+  if(!lib) return;
+
+  const profile = currentMode === 'driving' ? 'driving' : (currentMode === 'cycling' ? 'cycling' : 'foot');
+  const url = `https://router.project-osrm.org/route/v1/${profile}/${userCoord.lng},${userCoord.lat};${lib.longitude},${lib.latitude}?overview=full&geometries=geojson`;
+
+  const infoBox = document.getElementById('routeInfo');
+  infoBox.classList.add('show');
+  infoBox.innerHTML = "⏳ Menghitung rute…";
+
+  try{
+    const res = await fetch(url);
+    const json = await res.json();
+
+    if(json.code !== 'Ok' || !json.routes || !json.routes.length){
+      infoBox.innerHTML = "Rute tidak ditemukan untuk mode ini.";
+      return;
+    }
+
+    const route = json.routes[0];
+    const distKm = (route.distance/1000).toFixed(2);
+    const durMin = Math.round(route.duration/60);
+
+    infoBox.innerHTML = `
+      🎯 Tujuan: <b>${escapeHtml(lib.nama)}</b><br/>
+      📏 Jarak: <b>${distKm} km</b><br/>
+      ⏱️ Estimasi waktu: <b>${durMin} menit</b> (${labelMode(currentMode)})
+    `;
+
+    if(routeLine) map.removeLayer(routeLine);
+    const coords = route.geometry.coordinates.map(c=>[c[1], c[0]]);
+    routeLine = L.polyline(coords, { color:'#d9772e', weight:5, opacity:.85 }).addTo(map);
+
+    if(destMarker) map.removeLayer(destMarker);
+    destMarker = L.marker([lib.latitude, lib.longitude]).addTo(map);
+
+    map.fitBounds(routeLine.getBounds(), { padding:[40,40] });
+  }catch(err){
+    console.error(err);
+    infoBox.innerHTML = "Gagal mengambil data rute. Coba lagi.";
+  }
+}
+
+function labelMode(m){
+  return { driving:'Mobil', cycling:'Sepeda', walking:'Jalan Kaki' }[m] || m;
+}
+
+/* ================================================================
+   GOOGLE MAPS — buka rute langsung di tab baru
+================================================================ */
+function googleMapsTravelMode(){
+  // Google Maps directions travelmode: driving | walking | bicycling | transit
+  return { driving:'driving', cycling:'bicycling', walking:'walking' }[currentMode] || 'driving';
+}
+
+function bukaGoogleMaps(){
+  const destId = document.getElementById('selDestination').value;
+  if(!destId){
+    showToast("Pilih perpustakaan tujuan terlebih dahulu");
+    return;
+  }
+  bukaGoogleMapsById(destId);
+}
+
+function bukaGoogleMapsById(id){
+  const lib = libraries.find(l=>String(l.id)===String(id));
+  if(!lib) return;
+
+  const destination = `${lib.latitude},${lib.longitude}`;
+  const travelmode = googleMapsTravelMode();
+
+  let url;
+  if(userCoord){
+    const origin = `${userCoord.lat},${userCoord.lng}`;
+    url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}&travelmode=${travelmode}`;
+  }else{
+    // Tanpa lokasi user, Google Maps akan minta origin (lokasi saat ini) otomatis di sisi pengguna
+    url = `https://www.google.com/maps/dir/?api=1&destination=${destination}&travelmode=${travelmode}`;
+    showToast("Lokasi kamu belum diset, Google Maps akan minta lokasi awal sendiri");
+  }
+
+  window.open(url, '_blank');
+}
+
+/* ================================================================
+   AUTH ADMIN — tabel users (username + password)
+================================================================ */
+function openLoginModal(){
+  document.getElementById('loginMsg').classList.remove('show');
+  document.getElementById('loginUsername').value = '';
+  document.getElementById('loginPassword').value = '';
+  document.getElementById('loginModalBg').classList.add('show');
+}
+
+async function loginAdmin(){
+  const username = document.getElementById('loginUsername').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const msg = document.getElementById('loginMsg');
+
+  if(!username || !password){
+    msg.textContent = "Username dan password wajib diisi";
+    msg.classList.add('show');
+    return;
+  }
+
+  const { data, error } = await sb
+    .from('users')
+    .select('id, username, role, password')
+    .eq('username', username)
+    .maybeSingle();
+
+  if(error || !data){
+    msg.textContent = "Username tidak ditemukan";
+    msg.classList.add('show');
+    return;
+  }
+  if(data.password !== password){
+    msg.textContent = "Password salah";
+    msg.classList.add('show');
+    return;
+  }
+  if(data.role !== 'admin'){
+    msg.textContent = "Akun ini bukan admin, tidak bisa mengelola data";
+    msg.classList.add('show');
+    return;
+  }
+
+  currentAdmin = { id:data.id, username:data.username, role:data.role };
+  sessionStorage.setItem('swjl_admin', JSON.stringify(currentAdmin));
+  closeModal('loginModalBg');
+  applyAdminUI();
+  showToast(`Selamat datang, ${data.username} 👋`);
+}
+
+function logoutAdmin(){
+  currentAdmin = null;
+  sessionStorage.removeItem('swjl_admin');
+  applyAdminUI();
+  showToast("Berhasil keluar dari mode admin");
+}
+
+function applyAdminUI(){
+  const bar = document.getElementById('adminBar');
+  const tools = document.getElementById('adminTools');
+  const loginBtn = document.getElementById('btnAdminLogin');
+
+  if(currentAdmin){
+    bar.style.display = 'flex';
+    tools.style.display = 'block';
+    loginBtn.style.display = 'none';
+    document.getElementById('adminName').textContent = currentAdmin.username;
+    document.getElementById('adminRole').textContent = currentAdmin.role;
+  }else{
+    bar.style.display = 'none';
+    tools.style.display = 'none';
+    loginBtn.style.display = 'flex';
+  }
+  renderMarkers();
+  renderCards();
+}
+
+// Restore session admin (kalau halaman direfresh)
+(function restoreSession(){
+  const saved = sessionStorage.getItem('swjl_admin');
+  if(saved){
+    try{ currentAdmin = JSON.parse(saved); }catch(e){}
+  }
+})();
+
+/* ================================================================
+   CRUD LIBRARIES (khusus admin)
+================================================================ */
+function openLibraryModal(){
+  if(!currentAdmin){ showToast("Silakan login sebagai admin terlebih dahulu"); return; }
+  document.getElementById('libModalTitle').textContent = "Tambah Perpustakaan";
+  document.getElementById('libId').value = '';
+  document.getElementById('libNama').value = '';
+  document.getElementById('libAlamat').value = '';
+  document.getElementById('libLat').value = '';
+  document.getElementById('libLng').value = '';
+  document.getElementById('libJam').value = '';
+  document.getElementById('libKategori').value = 'library';
+  document.getElementById('libDeskripsi').value = '';
+  document.getElementById('libMsg').classList.remove('show');
+  document.getElementById('libModalBg').classList.add('show');
+}
+
+function editLibrary(id){
+  if(!currentAdmin){ showToast("Silakan login sebagai admin terlebih dahulu"); return; }
+  const lib = libraries.find(l=>l.id===id);
+  if(!lib) return;
+  document.getElementById('libModalTitle').textContent = "Edit Perpustakaan";
+  document.getElementById('libId').value = lib.id;
+  document.getElementById('libNama').value = lib.nama;
+  document.getElementById('libAlamat').value = lib.alamat;
+  document.getElementById('libLat').value = lib.latitude;
+  document.getElementById('libLng').value = lib.longitude;
+  document.getElementById('libJam').value = lib.jam_buka || '';
+  document.getElementById('libKategori').value = lib.category || 'library';
+  document.getElementById('libDeskripsi').value = lib.deskripsi || '';
+  document.getElementById('libMsg').classList.remove('show');
+  document.getElementById('libModalBg').classList.add('show');
+}
+
+function pickFromMap(){
+  pickModeActive = true;
+  closeModal('libModalBg');
+  showToast("Klik titik lokasi di peta…");
+  const reopen = setInterval(()=>{
+    if(!pickModeActive){
+      clearInterval(reopen);
+      document.getElementById('libModalBg').classList.add('show');
+    }
+  }, 300);
+}
+
+async function saveLibrary(){
+  if(!currentAdmin){ showToast("Sesi admin tidak ditemukan, silakan login ulang"); return; }
+
+  const id = document.getElementById('libId').value;
+  const nama = document.getElementById('libNama').value.trim();
+  const alamat = document.getElementById('libAlamat').value.trim();
+  const lat = parseFloat(document.getElementById('libLat').value);
+  const lng = parseFloat(document.getElementById('libLng').value);
+  const jam_buka = document.getElementById('libJam').value.trim();
+  const category = document.getElementById('libKategori').value;
+  const deskripsi = document.getElementById('libDeskripsi').value.trim();
+  const msg = document.getElementById('libMsg');
+
+  if(!nama || !alamat || isNaN(lat) || isNaN(lng)){
+    msg.textContent = "Nama, alamat, latitude, dan longitude wajib diisi dengan benar";
+    msg.classList.add('show');
+    return;
+  }
+
+  const payload = { nama, alamat, latitude:lat, longitude:lng, jam_buka, category, deskripsi };
+
+  let error;
+  if(id){
+    ({ error } = await sb.from('libraries').update(payload).eq('id', id));
+  }else{
+    ({ error } = await sb.from('libraries').insert(payload));
+  }
+
+  if(error){
+    msg.textContent = "Gagal menyimpan: " + error.message;
+    msg.classList.add('show');
+    return;
+  }
+
+  closeModal('libModalBg');
+  showToast(id ? "Data perpustakaan diperbarui ✓" : "Perpustakaan baru ditambahkan ✓");
+  await loadLibraries();
+}
+
+async function deleteLibrary(id){
+  if(!currentAdmin){ showToast("Silakan login sebagai admin terlebih dahulu"); return; }
+  if(!confirm("Hapus data perpustakaan ini? Tindakan tidak dapat dibatalkan.")) return;
+
+  const { error } = await sb.from('libraries').delete().eq('id', id);
+  if(error){
+    showToast("Gagal menghapus: " + error.message);
+    return;
+  }
+  showToast("Data perpustakaan dihapus");
+  await loadLibraries();
+}
+
+/* ================================================================
+   UTIL
+================================================================ */
+function closeModal(id){ document.getElementById(id).classList.remove('show'); }
+window.addEventListener('click', (e)=>{
+  if(e.target.classList.contains('modal-bg')) e.target.classList.remove('show');
+});
+
+let toastTimer;
+function showToast(text){
+  const t = document.getElementById('toast');
+  t.textContent = text;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 2600);
+}
+
+function escapeHtml(str){
+  if(str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+}
+
+/* ================================================================
+   START
+================================================================ */
+initMap();
+applyAdminUI();
+loadLibraries();
+</script>
+</body>
+</html>
